@@ -116,5 +116,62 @@ const panel=document.getElementById('chatPanel'),launcher=document.getElementByI
 document.getElementById('mobileMenu').addEventListener('click',()=>document.querySelector('.nav-links').classList.toggle('show'));
 function addMessage(text,who){const row=document.createElement('div');row.className=`message ${who==='user'?'user-message':'bot-message'}`;if(who==='bot'){const av=document.createElement('span');av.className='msg-avatar';av.textContent='✧';row.appendChild(av);}const bubble=document.createElement('div');bubble.className='bubble';const p=document.createElement('p');p.textContent=text;bubble.appendChild(p);row.appendChild(bubble);messages.appendChild(row);messages.scrollTop=messages.scrollHeight;return row;}
 function localAnswer(text){const s=text.toLowerCase();if(/днқ|dna|ген/.test(s))return 'ДНҚ (дезоксирибонуклеин қышқылы) — тұқымқуалаушылық ақпаратты сақтайтын молекула. Оның құрамындағы гендер ағзаның белгілерінің қалыптасуына қатысады. ДНҚ қос шиыршық құрылымды және нуклеотидтерден тұрады. Қаласаң, оның репликациясын да кезең-кезеңімен түсіндіремін.';if(/митоз|мейоз/.test(s))return 'Митоз кезінде бір жасушадан хромосома саны сақталған екі жасуша түзіледі. Ол өсу мен тіндердің жаңаруына маңызды. Мейоз кезінде хромосома саны екі есе азайып, төрт гаплоидты жасуша түзіледі; ол жыныс жасушаларының қалыптасуына қатысады.';if(/мендель/.test(s))return 'Мендельдің І заңы — бірінші ұрпақ будандарының біркелкілік заңы. Бір белгі бойынша айырмашылығы бар екі таза (гомозиготалы) ата-ананы будандастырғанда, бірінші ұрпақ біркелкі болады. Бұл түсіндіру толық доминанттылық жағдайына қатысты.';if(/жасуша|органоид|ядро/.test(s))return 'Жасуша — тіршіліктің құрылымдық және қызметтік бірлігі. Оның негізгі бөліктері: мембрана, цитоплазма және генетикалық материалы бар аймақ (эукариоттарда ядро). Митохондрия энергия өндіруге, рибосома нәруыз синтезіне қатысады.';if(/эколог|экожүйе/.test(s))return 'Экожүйе — тірі ағзалар мен олардың абиотикалық ортасының өзара байланысқан жүйесі. Продуценттер органикалық зат түзеді, консументтер дайын органикалық затпен қоректенеді, ал редуценттер қалдықтарды ыдыратады.';return 'Сұрағыңды алдым! Қазір чаттың демо режимі қосулы. Gemini API кілтін серверге қосқаннан кейін BioAI осы тақырыпқа жеке, толық жауап бере алады. Әзірге жасуша, генетика, анатомия немесе экология бойынша нақты сұрақ қойып көр.';}
-async function sendMessage(){const text=input.value.trim();if(!text)return;addMessage(text,'user');input.value='';input.style.height='auto';const send=document.getElementById('chatSend');send.disabled=true;const typing=addMessage('','bot');typing.querySelector('.bubble').innerHTML='<div class="typing"><i></i><i></i><i></i></div>';try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});if(!res.ok)throw new Error('API unavailable');const data=await res.json();typing.querySelector('.bubble').textContent=data.reply||localAnswer(text);}catch(e){typing.querySelector('.bubble').textContent=localAnswer(text);}finally{send.disabled=false;messages.scrollTop=messages.scrollHeight;}}
+
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, 'user');
+  input.value = '';
+  input.style.height = 'auto';
+
+  const send = document.getElementById('chatSend');
+  send.disabled = true;
+
+  const typing = addMessage('', 'bot');
+  const bubble = typing.querySelector('.bubble');
+  bubble.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text })
+    });
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      throw new Error(errorText || `HTTP ${res.status}`);
+    }
+
+    if (!res.body) {
+      throw new Error('Streaming браузерде қолжетімсіз.');
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let reply = '';
+    bubble.textContent = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      reply += decoder.decode(value, { stream: true });
+      bubble.textContent = reply;
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    reply += decoder.decode();
+    bubble.textContent = reply || 'Кешір, жауап бос келді. Қайталап көр.';
+
+  } catch (error) {
+    console.error('Chat error:', error);
+    bubble.textContent = 'Кешір, жауап алу кезінде қате пайда болды. Біраздан кейін қайта көр.';
+  } finally {
+    send.disabled = false;
+    messages.scrollTop = messages.scrollHeight;
+  }
+}
+
 document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();sendMessage();});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,95)+'px';});input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
