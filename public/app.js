@@ -108,7 +108,61 @@ let activeFilter='all';const search=document.getElementById('lessonSearch');func
 document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeFilter=tab.dataset.filter;filterLessons();}));search.addEventListener('input',filterLessons);
 document.querySelectorAll('[data-filter]').forEach(link=>{if(link.tagName==='A')link.addEventListener('click',()=>{const f=link.dataset.filter;document.querySelectorAll('.tab').forEach(t=>{t.classList.toggle('active',t.dataset.filter===f)});activeFilter=f;filterLessons();});});
 // Video lesson placeholder: replace video URL in the card when you have your own lesson links.
-document.querySelectorAll('[data-video]').forEach(btn=>btn.addEventListener('click',()=>{const title=btn.dataset.video;document.getElementById('modalEyebrow').textContent='ВИДЕОСАБАҚ';document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML='<div class="video-placeholder"><div style="font-size:42px;color:#a8efb7">▶</div><p>Бұл жерде '+title+' тақырыбы бойынша видео көрсетіледі.</p><p>Өз видеоңның YouTube сілтемесін кейін осы сабаққа қосуға болады.</p></div>';modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}));
+
+// YouTube video player
+const videoLessons = {
+  'жасуша': 'X1_LEmB8ifA',
+  'генетика': 'oT9mJFE9IE4',
+  'анатомия': 'ldlR26KrXuw',
+  'экология': 'qn3gzMxi9w8'
+};
+
+document.querySelectorAll('[data-video]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const title = btn.dataset.video;
+    const normalizedTitle = title.toLocaleLowerCase();
+
+    const videoId = Object.entries(videoLessons).find(([keyword]) =>
+      normalizedTitle.includes(keyword)
+    )?.[1];
+
+    document.getElementById('modalEyebrow').textContent = 'ВИДЕОСАБАҚ';
+    document.getElementById('modalTitle').textContent = title;
+
+    const modalBody = document.getElementById('modalBody');
+
+    if (!videoId) {
+      modalBody.innerHTML = `
+        <div class="video-placeholder">
+          <p>Бұл сабаққа видео әлі қосылмаған.</p>
+        </div>
+      `;
+    } else {
+      modalBody.innerHTML = `
+        <div style="
+          width: 100%;
+          aspect-ratio: 16 / 9;
+          overflow: hidden;
+          border-radius: 14px;
+          background: #000;
+        ">
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0"
+            title="BioAI видео сабақ"
+            style="width:100%;height:100%;border:0;"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+        </div>
+      `;
+    }
+
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  });
+});
+
 // Mini quiz
 const questions=[{q:'Жасушаның басқару орталығы қай органоид?',a:['Митохондрия','Ядро','Рибосома','Лизосома'],correct:1,why:'Ядрода ДНҚ орналасады және ол жасуша қызметін реттеуге қатысады.'},{q:'Тұқымқуалаушылық ақпараттың негізгі тасымалдаушысы не?',a:['АТФ','Липид','ДНҚ','Глюкоза'],correct:2,why:'ДНҚ генетикалық ақпаратты сақтайды және ұрпаққа берілуіне қатысады.'},{q:'Экожүйедегі продуценттерге қайсысы жатады?',a:['Жасыл өсімдіктер','Жыртқыштар','Саңырауқұлақтар','Шөпқоректілер'],correct:0,why:'Жасыл өсімдіктер фотосинтез арқылы органикалық зат түзеді.'}];let qi=0,answered=false;function renderQuiz(){const q=questions[qi];answered=false;document.querySelector('.quiz-count').textContent=`0${qi+1} / 0${questions.length}`;document.getElementById('quizProgress').style.width=`${(qi+1)/questions.length*100}%`;document.getElementById('quizContent').innerHTML=`<h3>${q.q}</h3><div class="quiz-options">${q.a.map((a,i)=>`<button data-qanswer="${i}">${'ABCD'[i]}. ${a}</button>`).join('')}</div>`;document.getElementById('quizFeedback').textContent='';document.getElementById('quizNext').hidden=true;document.querySelectorAll('[data-qanswer]').forEach(b=>b.addEventListener('click',()=>{if(answered)return;answered=true;const n=Number(b.dataset.qanswer);document.querySelectorAll('[data-qanswer]').forEach((x,i)=>{x.disabled=true;if(i===q.correct)x.classList.add('correct');else if(i===n)x.classList.add('wrong');});document.getElementById('quizFeedback').textContent=(n===q.correct?'Дұрыс! ':'Әзірге дұрыс емес. ')+q.why;document.getElementById('quizNext').hidden=false;document.getElementById('quizNext').textContent=qi===questions.length-1?'Қайта бастау ↻':'Келесі сұрақ →';}));}document.getElementById('quizNext').addEventListener('click',()=>{qi=(qi+1)%questions.length;renderQuiz();});renderQuiz();
 // Chat panel
