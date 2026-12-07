@@ -108,23 +108,18 @@ let activeFilter='all';const search=document.getElementById('lessonSearch');func
 document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeFilter=tab.dataset.filter;filterLessons();}));search.addEventListener('input',filterLessons);
 document.querySelectorAll('[data-filter]').forEach(link=>{if(link.tagName==='A')link.addEventListener('click',()=>{const f=link.dataset.filter;document.querySelectorAll('.tab').forEach(t=>{t.classList.toggle('active',t.dataset.filter===f)});activeFilter=f;filterLessons();});});
 // Video lesson placeholder: replace video URL in the card when you have your own lesson links.
-
-// YouTube video player
+// YouTube video lessons
 const videoLessons = {
-  'жасуша': 'X1_LEmB8ifA',
-  'генетика': 'oT9mJFE9IE4',
-  'анатомия': 'ldlR26KrXuw',
-  'экология': 'qn3gzMxi9w8'
+  'Жасушаның құрылысы': 'X1_LEmB8ifA',
+  'Мендель заңдары': 'oT9mJFE9IE4',
+  'Қан айналым жүйесі': 'ldlR26KrXuw',
+  'Экожүйе және қоректік тізбек': 'qn3gzMxi9w8'
 };
 
 document.querySelectorAll('[data-video]').forEach(btn => {
   btn.addEventListener('click', () => {
     const title = btn.dataset.video;
-    const normalizedTitle = title.toLocaleLowerCase();
-
-    const videoId = Object.entries(videoLessons).find(([keyword]) =>
-      normalizedTitle.includes(keyword)
-    )?.[1];
+    const videoId = videoLessons[title];
 
     document.getElementById('modalEyebrow').textContent = 'ВИДЕОСАБАҚ';
     document.getElementById('modalTitle').textContent = title;
@@ -132,29 +127,18 @@ document.querySelectorAll('[data-video]').forEach(btn => {
     const modalBody = document.getElementById('modalBody');
 
     if (!videoId) {
-      modalBody.innerHTML = `
-        <div class="video-placeholder">
-          <p>Бұл сабаққа видео әлі қосылмаған.</p>
-        </div>
-      `;
+      modalBody.innerHTML = '<p>Бұл сабаққа видео әлі қосылмаған.</p>';
     } else {
       modalBody.innerHTML = `
-        <div style="
-          width: 100%;
-          aspect-ratio: 16 / 9;
-          overflow: hidden;
-          border-radius: 14px;
-          background: #000;
-        ">
+        <div style="width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000;">
           <iframe
             src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0"
-            title="BioAI видео сабақ"
-            style="width:100%;height:100%;border:0;"
+            title="${title}"
+            style="width:100%; height:100%; border:0;"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowfullscreen>
           </iframe>
-        </div>
-      `;
+        </div>`;
     }
 
     modal.classList.add('open');
